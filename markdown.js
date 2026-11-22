@@ -123,25 +123,19 @@ function parseInline(input, depth = 0) {
         const target = m[2].trim();
         const label = parseInline(m[1], d + 1);
 
-        if (target.startsWith("clipboard:")) {
-          const value = target.slice("clipboard:".length);
+        if (target.startsWith("clipboard:") || target.startsWith("copy:")) {
+          const value = target.slice(target.indexOf(":") + 1);
+
+          if (!value) return label;
+
+          const type = target.startsWith("copy:") ? "copy" : "clipboard";
 
           return (
-            "<a onclick=\"_clipboard(event, '" +
+            '<a href="#" data-cms-copy-type="' +
+            type +
+            '" data-cms-copy="' +
             escapeHtml(value) +
-            "'); return false;\">" +
-            label +
-            "</a>"
-          );
-        }
-
-        if (target.startsWith("copy:")) {
-          const value = target.slice("copy:".length);
-
-          return (
-            "<a onclick=\"_copy(event, '" +
-            escapeHtml(value) +
-            "'); return false;\">" +
+            '">' +
             label +
             "</a>"
           );
@@ -170,17 +164,6 @@ function parseInline(input, depth = 0) {
             'return false;">' +
             label +
             "</a>"
-          );
-        }
-
-        // 複製文字
-        if (target.startsWith("copy:") || target.startsWith("clipboard:")) {
-          const value = target.slice(target.indexOf(":") + 1);
-
-          if (!value) return label;
-
-          return (
-            '<a data-cms-copy="' + escapeHtml(value) + '">' + label + "</a>"
           );
         }
 

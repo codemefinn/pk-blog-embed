@@ -1403,12 +1403,41 @@ import { markdownToHtml } from "./markdown.js";
     );
   }
 
+  function initCopyLinks() {
+    document.addEventListener("click", async (event) => {
+      const link = event.target.closest?.("a[data-cms-copy]");
+      if (!link) return;
+
+      event.preventDefault();
+      const value = link.getAttribute("data-cms-copy") || "";
+      const name = link.dataset.cmsCopyType === "copy" ? "_copy" : "_clipboard";
+      const carrdCopy = window[name];
+
+      // 優先使用 Carrd 內建行為（和原本 onclick 的呼叫方式相同）
+      if (typeof carrdCopy === "function") {
+        try {
+          carrdCopy.call(window, event, value);
+          return;
+        } catch (error) {
+          console.warn(`[PK Blog] ${name} failed, using fallback:`, error);
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch (error) {
+        console.warn("[PK Blog] Unable to copy text:", error);
+      }
+    });
+  }
+
   async function init() {
     initSectionNavigation();
     initArticleNavigation();
     initPagination();
     initTags();
     initCodeCopy();
+    initCopyLinks();
 
     const slug = getPostSlug();
 
