@@ -66,7 +66,10 @@ import { markdownToHtml } from "./markdown.js";
   const originalDescription = descriptionMeta?.content ?? null;
 
   const API_URL = `https://api.github.com/repos/${config.owner}/${config.repo}/git/trees/${config.branch}?recursive=1`;
-  const RAW_BASE_URL = `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
+  // const RAW_BASE_URL = `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
+  const RAW_BASE_URL =
+    script.dataset.baseUrl ||
+    `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
 
   // ------------------------------------------------------------
   // Shared helpers
