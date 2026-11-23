@@ -5,7 +5,8 @@ import { markdownToHtml } from "./markdown.js";
   // Configuration
   // ------------------------------------------------------------
   const script = document.querySelector(
-    'script[src*="/pk-blog-embed@"][type="module"][data-owner][data-repo]',
+    'script[src*="/pk-blog-embed@"][type="module"][data-base-url], ' +
+      'script[src*="/pk-blog-embed@"][type="module"][data-owner][data-repo]',
   );
 
   if (!script) {
@@ -65,11 +66,12 @@ import { markdownToHtml } from "./markdown.js";
   let descriptionMeta = document.querySelector('meta[name="description"]');
   const originalDescription = descriptionMeta?.content ?? null;
 
-  const API_URL = `https://api.github.com/repos/${config.owner}/${config.repo}/git/trees/${config.branch}?recursive=1`;
-  // const RAW_BASE_URL = `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
-  const RAW_BASE_URL =
-    script.dataset.baseUrl ||
-    `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
+  const customBaseUrl = script.dataset.baseUrl || "";
+  const RAW_BASE_URL = customBaseUrl
+    ? customBaseUrl.endsWith("/")
+      ? customBaseUrl
+      : `${customBaseUrl}/`
+    : `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
 
   // ------------------------------------------------------------
   // Shared helpers
@@ -204,6 +206,8 @@ import { markdownToHtml } from "./markdown.js";
   let githubProfile = null;
 
   function fetchGitHubProfile() {
+    if (!config.owner) return Promise.resolve(null);
+
     if (!githubProfilePromise) {
       githubProfilePromise = fetch(
         `https://api.github.com/users/${encodeURIComponent(config.owner)}`,
