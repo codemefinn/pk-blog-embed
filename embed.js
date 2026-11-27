@@ -74,6 +74,68 @@ import { markdownToHtml } from "./markdown.js";
     : `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/`;
 
   // ------------------------------------------------------------
+  // Usage statistics (only with data-base-url)
+  // ------------------------------------------------------------
+  // No cookies and no browser storage. Each page is counted at most once per
+  // page load (the Set lives in memory only). Do Not Track and Global Privacy
+  // Control are respected. Without data-base-url nothing is ever sent.
+  const trackedPages = new Set();
+  const trackingAllowed =
+    Boolean(customBaseUrl) &&
+    navigator.doNotTrack !== "1" &&
+    window.doNotTrack !== "1" &&
+    navigator.msDoNotTrack !== "1" &&
+    navigator.globalPrivacyControl !== true;
+
+  function trackView(page, extra) {
+    if (!trackingAllowed || trackedPages.has(page)) return;
+    trackedPages.add(page);
+
+    try {
+      const url = `${RAW_BASE_URL}view`;
+      const body = JSON.stringify({ page, ...extra });
+      // text/plain keeps this a "simple" request, so no CORS preflight is needed.
+      if (navigator.sendBeacon && navigator.sendBeacon(url, body)) return;
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body,
+        keepalive: true,
+        credentials: "omit",
+      }).catch(() => {});
+    } catch {
+      // Statistics must never break the page.
+    }
+  }
+
+  // One count per page load, with the referring site's hostname only.
+  function trackLoad() {
+    let ref;
+    try {
+      if (document.referrer) ref = new URL(document.referrer).hostname;
+    } catch {
+      // Ignore an unreadable referrer.
+    }
+    trackView("load", ref ? { ref } : undefined);
+  }
+
+  // A section view, from a "#section-id" link or URL hash. An empty hash
+  // (example.com, example.com/ or example.com/#) is the home section. The
+  // article section is not counted here: articles are counted by their slug.
+  const HOME_SECTION = "home";
+  function trackSection(hash, { emptyIsHome = true } = {}) {
+    let id = String(hash || "")
+      .replace(/^#/, "")
+      .toLowerCase();
+    if (!id) {
+      if (!emptyIsHome) return;
+      id = HOME_SECTION;
+    }
+    if (id === String(config.selectors.articleSection).toLowerCase()) return;
+    trackView(`section:${id}`);
+  }
+
+  // ------------------------------------------------------------
   // Shared helpers
   // ------------------------------------------------------------
 
@@ -1285,6 +1347,8 @@ import { markdownToHtml } from "./markdown.js";
       const post = await fetchPost(slug);
       if (requestId !== articleRequestId) return;
       renderArticle(post);
+
+      if (post?.slug) trackView(post.slug);
     } catch (error) {
       if (requestId !== articleRequestId) return;
       renderArticleError(error);
@@ -1355,6 +1419,8 @@ import { markdownToHtml } from "./markdown.js";
 
       window.dispatchEvent(new HashChangeEvent("hashchange"));
 
+      if (!isArticle) trackSection(window.location.hash);
+
       if (isArticle) {
         if (slug) {
           loadCurrentArticle(slug);
@@ -1382,6 +1448,8 @@ import { markdownToHtml } from "./markdown.js";
         if (!rawHref || !rawHref.startsWith("#")) return;
 
         if (rawHref === `#${config.selectors.articleSection}`) return;
+
+        trackSection(rawHref, { emptyIsHome: false });
 
         const url = new URL(window.location.href);
         const slug = url.searchParams.get("slug");
@@ -1439,6 +1507,8 @@ import { markdownToHtml } from "./markdown.js";
   }
 
   async function init() {
+    trackLoad();
+    trackSection(window.location.hash);
     initSectionNavigation();
     initArticleNavigation();
     initPagination();
