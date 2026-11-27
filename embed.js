@@ -84,8 +84,8 @@ import { markdownToHtml } from "./markdown.js";
     Boolean(customBaseUrl) &&
     navigator.doNotTrack !== "1" &&
     window.doNotTrack !== "1" &&
-    navigator.msDoNotTrack !== "1" &&
-    navigator.globalPrivacyControl !== true;
+    navigator.msDoNotTrack !== "1";
+  // && navigator.globalPrivacyControl !== true;
 
   function trackView(page, extra) {
     if (!trackingAllowed || trackedPages.has(page)) return;
