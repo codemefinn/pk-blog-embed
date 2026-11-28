@@ -85,7 +85,6 @@ import { markdownToHtml } from "./markdown.js";
     navigator.doNotTrack !== "1" &&
     window.doNotTrack !== "1" &&
     navigator.msDoNotTrack !== "1";
-  // && navigator.globalPrivacyControl !== true;
 
   function trackView(page, extra) {
     if (!trackingAllowed || trackedPages.has(page)) return;
@@ -1444,12 +1443,31 @@ import { markdownToHtml } from "./markdown.js";
         const link = event.target.closest("a[href]");
         if (!link) return;
 
-        const rawHref = link.getAttribute("href");
-        if (!rawHref || !rawHref.startsWith("#")) return;
+        // const rawHref = link.getAttribute("href");
+        // if (!rawHref || !rawHref.startsWith("#")) return;
 
-        if (rawHref === `#${config.selectors.articleSection}`) return;
+        const rawHref = link.getAttribute("href") || "";
+        const target = new URL(link.href, window.location.href);
+        if (target.origin !== window.location.origin) return;
 
-        trackSection(rawHref, { emptyIsHome: false });
+        // if (rawHref === `#${config.selectors.articleSection}`) return;
+        // Through PKRoute the Worker turns "#contact" into "/contact".
+        const segments = target.pathname.split("/").filter(Boolean);
+        const id = rawHref.startsWith("#")
+          ? rawHref.slice(1)
+          : segments.length === 1
+            ? decodeURIComponent(segments[0])
+            : "";
+
+        if (!id || !document.getElementById(`${id}-section`)) return; // not a section link
+        if (
+          id.toLowerCase() ===
+          String(config.selectors.articleSection).toLowerCase()
+        )
+          return;
+
+        // trackSection(rawHref, { emptyIsHome: false });
+        trackSection(`#${id}`, { emptyIsHome: false });
 
         const url = new URL(window.location.href);
         const slug = url.searchParams.get("slug");
