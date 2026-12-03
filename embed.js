@@ -61,6 +61,8 @@ import { markdownToHtml } from "./markdown.js";
   let postsLoaded = false;
   const POSTS_CACHE_TTL = 60 * 1000;
 
+  let postsFetchCount = 0; // posts.json requests made during this page load
+
   // Preserve the original page metadata.
   const originalDocumentTitle = document.title;
   let descriptionMeta = document.querySelector('meta[name="description"]');
@@ -77,14 +79,10 @@ import { markdownToHtml } from "./markdown.js";
   // Usage statistics (only with data-base-url)
   // ------------------------------------------------------------
   // No cookies and no browser storage. Each page is counted at most once per
-  // page load (the Set lives in memory only). Do Not Track and Global Privacy
-  // Control are respected. Without data-base-url nothing is ever sent.
+  // page load (the Set lives in memory only). Without data-base-url nothing
+  // is ever sent.
   const trackedPages = new Set();
-  const trackingAllowed =
-    Boolean(customBaseUrl) &&
-    navigator.doNotTrack !== "1" &&
-    window.doNotTrack !== "1" &&
-    navigator.msDoNotTrack !== "1";
+  const trackingAllowed = Boolean(customBaseUrl);
 
   function trackView(page, extra) {
     if (!trackingAllowed || trackedPages.has(page)) return;
@@ -120,7 +118,7 @@ import { markdownToHtml } from "./markdown.js";
 
   // A section view, from a "#section-id" link or URL hash. An empty hash
   // (example.com, example.com/ or example.com/#) is the home section. The
-  // article section is not counted here: articles are counted by their slug.
+  // article section is not counted here.
   const HOME_SECTION = "home";
   function trackSection(hash, { emptyIsHome = true } = {}) {
     let id = String(hash || "")
@@ -312,7 +310,10 @@ import { markdownToHtml } from "./markdown.js";
       return postsPromise;
     }
 
-    const postsUrl = `${RAW_BASE_URL}posts.json`;
+    // A repeat request in the same page load is marked ?r=1, so the server
+    // does not count it as another site load. Only used with data-base-url.
+    const postsUrl = `${RAW_BASE_URL}posts.json${customBaseUrl && postsFetchCount > 0 ? "?r=1" : ""}`;
+    postsFetchCount++;
 
     postsPromise = (async () => {
       const response = await fetch(postsUrl, {
@@ -1346,8 +1347,6 @@ import { markdownToHtml } from "./markdown.js";
       const post = await fetchPost(slug);
       if (requestId !== articleRequestId) return;
       renderArticle(post);
-
-      if (post?.slug) trackView(post.slug);
     } catch (error) {
       if (requestId !== articleRequestId) return;
       renderArticleError(error);
