@@ -1524,6 +1524,10 @@ import { markdownToHtml } from "./markdown.js";
   }
 
   async function init() {
+    // Read the URL before any await: later the Worker may already have replaced
+    // /?slug=post#article with the pretty /article/post URL.
+    const initialHash = window.location.hash;
+
     trackLoad();
     trackSection(window.location.hash);
     initSectionNavigation();
@@ -1541,10 +1545,7 @@ import { markdownToHtml } from "./markdown.js";
       console.warn("[Carrd Blog] Unable to load GitHub profile:", error);
     }
 
-    if (
-      slug &&
-      window.location.hash === `#${config.selectors.articleSection}`
-    ) {
+    if (slug && initialHash === `#${config.selectors.articleSection}`) {
       await loadCurrentGallery();
       await loadCurrentArticle(slug);
       return;
