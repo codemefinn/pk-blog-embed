@@ -1280,6 +1280,117 @@ import { markdownToHtml } from "./markdown.js";
     contentElement.appendChild(navigation);
   }
 
+  function renderShareButtons(post) {
+    if (!contentElement) return;
+
+    const articleUrl = getArticleUrl(post.slug);
+    const title = post.title || "Untitled";
+
+    const share = document.createElement("div");
+    share.className = "pk-blog-share";
+    share.style.display = "flex";
+    share.style.flexWrap = "wrap";
+    share.style.alignItems = "center";
+    share.style.gap = "12px";
+    share.style.marginTop = "2em";
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "Copy Link";
+
+    const buttonStyle = {
+      font: "inherit",
+      color: "inherit",
+      background: "transparent",
+      border: "1px solid currentColor",
+      padding: "0.5em 0.8em",
+      cursor: "pointer",
+    };
+
+    Object.assign(copyButton.style, buttonStyle);
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(articleUrl);
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = articleUrl;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        const copied = document.execCommand("copy");
+        textarea.remove();
+
+        if (!copied) {
+          copyButton.textContent = "Copy failed";
+          return;
+        }
+      }
+
+      copyButton.textContent = "Copied!";
+
+      setTimeout(() => {
+        copyButton.textContent = "Copy Link";
+      }, 1500);
+    });
+
+    share.appendChild(copyButton);
+
+    // Native Share
+    if (typeof navigator.share === "function") {
+      const nativeButton = document.createElement("button");
+      nativeButton.type = "button";
+      nativeButton.textContent = "Share";
+      Object.assign(nativeButton.style, buttonStyle);
+
+      nativeButton.addEventListener("click", async () => {
+        try {
+          await navigator.share({
+            title,
+            url: articleUrl,
+          });
+        } catch (error) {
+          if (error.name !== "AbortError") {
+            console.error("[PK Blog] Unable to share:", error);
+          }
+        }
+      });
+
+      share.appendChild(nativeButton);
+    }
+
+    // Facebook
+    const facebook = document.createElement("a");
+    facebook.textContent = "Facebook";
+    facebook.href =
+      "https://www.facebook.com/sharer/sharer.php?u=" +
+      encodeURIComponent(articleUrl);
+    facebook.target = "_blank";
+    facebook.rel = "noopener noreferrer";
+    facebook.style.color = "inherit";
+
+    share.appendChild(facebook);
+
+    // X
+    const x = document.createElement("a");
+    x.textContent = "X";
+    x.href =
+      "https://twitter.com/intent/tweet?" +
+      new URLSearchParams({
+        url: articleUrl,
+        text: title,
+      }).toString();
+    x.target = "_blank";
+    x.rel = "noopener noreferrer";
+    x.style.color = "inherit";
+
+    share.appendChild(x);
+
+    contentElement.appendChild(share);
+  }
+
   function renderArticle(post) {
     if (!post) {
       if (titleElement) titleElement.textContent = "Article not found.";
@@ -1301,6 +1412,7 @@ import { markdownToHtml } from "./markdown.js";
 
     if (contentElement) {
       contentElement.innerHTML = markdownToHtml(post.content || "");
+      renderShareButtons(post);
       renderPostNavigation(post);
     }
   }
