@@ -1319,6 +1319,7 @@ import { markdownToHtml } from "./markdown.js";
       cursor: "pointer",
       textDecoration: "none",
       lineHeight: "1",
+      transition: "opacity 0.15s ease, transform 0.15s ease",
     };
 
     function createButton(label, markup, tag = "button") {
@@ -1332,6 +1333,24 @@ import { markdownToHtml } from "./markdown.js";
       element.title = label;
 
       Object.assign(element.style, iconStyle);
+
+      element.addEventListener("mouseenter", () => {
+        element.style.opacity = "0.6";
+      });
+
+      element.addEventListener("mouseleave", () => {
+        element.style.opacity = "1";
+        element.style.transform = "scale(1)";
+      });
+
+      element.addEventListener("mousedown", () => {
+        element.style.transform = "scale(0.9)";
+      });
+
+      element.addEventListener("mouseup", () => {
+        element.style.transform = "scale(1)";
+      });
+
       element.appendChild(createIcon(markup));
 
       return element;
@@ -1369,8 +1388,17 @@ import { markdownToHtml } from "./markdown.js";
 
       copyButton.title = "Copied!";
 
+      const originalIcon = copyButton.firstChild;
+
+      const checkIcon = createIcon(
+        '<path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2"/>',
+      );
+
+      copyButton.replaceChild(checkIcon, originalIcon);
+
       setTimeout(() => {
         copyButton.title = "Copy Link";
+        copyButton.replaceChild(originalIcon, checkIcon);
       }, 1500);
     });
 
