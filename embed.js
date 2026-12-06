@@ -1304,6 +1304,9 @@ import { markdownToHtml } from "./markdown.js";
     }
 
     const articleUrl = window.location.href;
+    const isMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
     const title = post.title || "Untitled";
 
     const share = document.createElement("div");
@@ -1461,8 +1464,10 @@ import { markdownToHtml } from "./markdown.js";
     facebook.href =
       "https://www.facebook.com/sharer/sharer.php?u=" +
       encodeURIComponent(articleUrl);
-    facebook.target = "_blank";
-    facebook.rel = "noopener noreferrer";
+    if (!isMobile) {
+      facebook.target = "_blank";
+      facebook.rel = "noopener noreferrer";
+    }
 
     share.appendChild(facebook);
 
@@ -1479,8 +1484,10 @@ import { markdownToHtml } from "./markdown.js";
         url: articleUrl,
         text: title,
       }).toString();
-    x.target = "_blank";
-    x.rel = "noopener noreferrer";
+    if (!isMobile) {
+      x.target = "_blank";
+      x.rel = "noopener noreferrer";
+    }
 
     share.appendChild(x);
 
