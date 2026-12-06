@@ -35,6 +35,151 @@ function safeUrl(value, imageOnly = false) {
   }
 }
 
+function safeMediaUrl(value) {
+  try {
+    const url = new URL(value, window.location.href);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderMediaElement(element, parentTag = "") {
+  const tag = element.tagName.toLowerCase();
+
+  const allowedTags = ["iframe", "video", "audio", "source"];
+
+  if (!allowedTags.includes(tag)) return "";
+
+  // source 只能放在 video 或 audio 裡面
+  if (tag === "source" && !["video", "audio"].includes(parentTag)) {
+    return "";
+  }
+
+  // 不允許 iframe 裡面再嵌入其他 HTML
+  if (parentTag === "iframe") return "";
+
+  const attrs = [];
+  const addAttr = (name, value) => {
+    attrs.push(`${name}="${escapeHtml(value)}"`);
+  };
+
+  // URL 屬性必須是 HTTPS
+  const urlAttrs = ["src"];
+
+  if (tag === "video") {
+    urlAttrs.push("poster");
+  }
+
+  for (const name of urlAttrs) {
+    const value = element.getAttribute(name);
+
+    if (value !== null) {
+      const safe = safeMediaUrl(value);
+      if (!safe) return "";
+      addAttr(name, safe);
+    }
+  }
+
+  // iframe 專用屬性
+  if (tag === "iframe") {
+    for (const name of [
+      "width",
+      "height",
+      "title",
+      "allow",
+      "sandbox",
+      "referrerpolicy",
+    ]) {
+      const value = element.getAttribute(name);
+      if (value !== null) addAttr(name, value);
+    }
+
+    if (element.hasAttribute("allowfullscreen")) {
+      attrs.push("allowfullscreen");
+    }
+
+    const loading = element.getAttribute("loading");
+    if (["lazy", "eager"].includes(loading)) {
+      addAttr("loading", loading);
+    }
+  }
+
+  // video / audio / source 屬性
+  if (["video", "audio", "source"].includes(tag)) {
+    if (tag === "source") {
+      const type = element.getAttribute("type");
+
+      if (type && /^[\w.+-]+\/[\w.+-]+$/.test(type)) {
+        addAttr("type", type);
+      }
+    }
+
+    if (["video", "audio"].includes(tag)) {
+      for (const name of ["width", "height"]) {
+        const value = element.getAttribute(name);
+
+        if (value && /^\d+$/.test(value)) {
+          addAttr(name, value);
+        }
+      }
+
+      for (const name of [
+        "controls",
+        "autoplay",
+        "muted",
+        "loop",
+        "playsinline",
+      ]) {
+        if (element.hasAttribute(name)) {
+          attrs.push(name);
+        }
+      }
+    }
+  }
+
+  if (tag === "iframe") {
+    return `<iframe ${attrs.join(" ")}></iframe>`;
+  }
+
+  if (tag === "source") {
+    return `<source ${attrs.join(" ")}>`;
+  }
+
+  let children = "";
+
+  for (const node of element.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      children += escapeHtml(node.textContent);
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      children += renderMediaElement(node, tag);
+    }
+  }
+
+  return `<${tag} ${attrs.join(" ")}>${children}</${tag}>`;
+}
+
+function sanitizeMediaHtml(html) {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+
+  let result = "";
+
+  for (const node of template.content.childNodes) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const tag = node.tagName.toLowerCase();
+
+      if (["iframe", "video", "audio"].includes(tag)) {
+        result += renderMediaElement(node);
+      }
+    } else if (node.nodeType === Node.TEXT_NODE) {
+      result += escapeHtml(node.textContent);
+    }
+  }
+
+  return result;
+}
+
 function parseInline(input, depth = 0) {
   if (depth > 10) return escapeHtml(input);
 
@@ -362,7 +507,29 @@ export function markdownToHtml(markdown) {
       continue;
     }
 
-    // Keep existing inline Markdown parsing.
+    // Detect standalone media HTML blocks.
+    const mediaMatch = line.match(/^ {0,3}<(iframe|video|audio)\b/i);
+
+    if (mediaMatch) {
+      const tag = mediaMatch[1];
+      const closingTag = new RegExp(`</${tag}\\s*>`, "i");
+
+      let end = i;
+
+      while (end < lines.length && !closingTag.test(lines[end])) {
+        end++;
+      }
+
+      if (end < lines.length) {
+        const html = lines.slice(i, end + 1).join("\n");
+
+        output.push(sanitizeMediaHtml(html));
+        i = end + 1;
+        continue;
+      }
+    }
+
+    // Keep the existing inline Markdown parsing.
     output.push(parseInline(line));
     i++;
   }
