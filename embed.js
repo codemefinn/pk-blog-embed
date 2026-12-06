@@ -1281,33 +1281,71 @@ import { markdownToHtml } from "./markdown.js";
   }
 
   function renderShareButtons(post) {
-    if (!contentElement) return;
+    if (!dateElement) return;
 
     const articleUrl = getArticleUrl(post.slug);
     const title = post.title || "Untitled";
 
     const share = document.createElement("div");
     share.className = "pk-blog-share";
-    share.style.display = "flex";
-    share.style.flexWrap = "wrap";
-    share.style.alignItems = "center";
-    share.style.gap = "12px";
-    share.style.marginTop = "2em";
 
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.textContent = "Copy Link";
+    Object.assign(share.style, {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "10px",
+      marginLeft: "auto",
+    });
 
-    const buttonStyle = {
-      font: "inherit",
+    function createIcon(markup) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("width", "18");
+      svg.setAttribute("height", "18");
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = markup;
+
+      return svg;
+    }
+
+    const iconStyle = {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      padding: "4px",
       color: "inherit",
       background: "transparent",
-      border: "1px solid currentColor",
-      padding: "0.5em 0.8em",
+      border: "0",
       cursor: "pointer",
+      textDecoration: "none",
+      lineHeight: "1",
     };
 
-    Object.assign(copyButton.style, buttonStyle);
+    function createButton(label, markup, tag = "button") {
+      const element = document.createElement(tag);
+
+      if (tag === "button") {
+        element.type = "button";
+      }
+
+      element.setAttribute("aria-label", label);
+      element.title = label;
+
+      Object.assign(element.style, iconStyle);
+      element.appendChild(createIcon(markup));
+
+      return element;
+    }
+
+    // Copy Link
+    const copyButton = createButton(
+      "Copy Link",
+      '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    );
+
+    copyButton.querySelector("svg").setAttribute("fill", "none");
+    copyButton.querySelector("svg").setAttribute("stroke", "currentColor");
+    copyButton.querySelector("svg").setAttribute("stroke-width", "1.8");
 
     copyButton.addEventListener("click", async () => {
       try {
@@ -1324,15 +1362,15 @@ import { markdownToHtml } from "./markdown.js";
         textarea.remove();
 
         if (!copied) {
-          copyButton.textContent = "Copy failed";
+          copyButton.title = "Copy failed";
           return;
         }
       }
 
-      copyButton.textContent = "Copied!";
+      copyButton.title = "Copied!";
 
       setTimeout(() => {
-        copyButton.textContent = "Copy Link";
+        copyButton.title = "Copy Link";
       }, 1500);
     });
 
@@ -1340,10 +1378,14 @@ import { markdownToHtml } from "./markdown.js";
 
     // Native Share
     if (typeof navigator.share === "function") {
-      const nativeButton = document.createElement("button");
-      nativeButton.type = "button";
-      nativeButton.textContent = "Share";
-      Object.assign(nativeButton.style, buttonStyle);
+      const nativeButton = createButton(
+        "Share",
+        '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/>',
+      );
+
+      nativeButton.querySelector("svg").setAttribute("fill", "none");
+      nativeButton.querySelector("svg").setAttribute("stroke", "currentColor");
+      nativeButton.querySelector("svg").setAttribute("stroke-width", "1.8");
 
       nativeButton.addEventListener("click", async () => {
         try {
@@ -1362,20 +1404,27 @@ import { markdownToHtml } from "./markdown.js";
     }
 
     // Facebook
-    const facebook = document.createElement("a");
-    facebook.textContent = "Facebook";
+    const facebook = createButton(
+      "Share on Facebook",
+      '<path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.5V10H7v3h2.9v8z"/>',
+      "a",
+    );
+
     facebook.href =
       "https://www.facebook.com/sharer/sharer.php?u=" +
       encodeURIComponent(articleUrl);
     facebook.target = "_blank";
     facebook.rel = "noopener noreferrer";
-    facebook.style.color = "inherit";
 
     share.appendChild(facebook);
 
     // X
-    const x = document.createElement("a");
-    x.textContent = "X";
+    const x = createButton(
+      "Share on X",
+      '<path fill="currentColor" d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.3l7.3-8.4L1.8 2h6.5l4.5 6.8zm-1.1 18h1.7L7.3 3.9H5.5z"/>',
+      "a",
+    );
+
     x.href =
       "https://twitter.com/intent/tweet?" +
       new URLSearchParams({
@@ -1384,11 +1433,10 @@ import { markdownToHtml } from "./markdown.js";
       }).toString();
     x.target = "_blank";
     x.rel = "noopener noreferrer";
-    x.style.color = "inherit";
 
     share.appendChild(x);
 
-    contentElement.appendChild(share);
+    dateElement.appendChild(share);
   }
 
   function renderArticle(post) {
@@ -1408,11 +1456,11 @@ import { markdownToHtml } from "./markdown.js";
     if (dateElement) {
       dateElement.textContent = formatDate(post.date);
       renderAuthor(post);
+      renderShareButtons(post);
     }
 
     if (contentElement) {
       contentElement.innerHTML = markdownToHtml(post.content || "");
-      renderShareButtons(post);
       renderPostNavigation(post);
     }
   }
