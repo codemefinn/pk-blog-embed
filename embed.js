@@ -1304,6 +1304,10 @@ import { markdownToHtml } from "./markdown.js";
     }
 
     const articleUrl = window.location.href;
+    const isMobile =
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
     const title = post.title || "Untitled";
 
     const share = document.createElement("div");
