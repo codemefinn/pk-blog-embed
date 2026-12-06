@@ -1283,7 +1283,7 @@ import { markdownToHtml } from "./markdown.js";
   function renderShareButtons(post) {
     if (!dateElement) return;
 
-    const articleUrl = getArticleUrl(post.slug);
+    const articleUrl = window.location.href;
     const title = post.title || "Untitled";
 
     const share = document.createElement("div");
