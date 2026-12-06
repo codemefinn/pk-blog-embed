@@ -1283,6 +1283,26 @@ import { markdownToHtml } from "./markdown.js";
   function renderShareButtons(post) {
     if (!dateElement) return;
 
+    dateElement.classList.add("pk-blog-article-meta");
+
+    if (!document.getElementById("pk-blog-share-mobile-style")) {
+      const style = document.createElement("style");
+      style.id = "pk-blog-share-mobile-style";
+      style.textContent = `
+    @media (max-width: 767px) {
+      .pk-blog-article-meta {
+        flex-wrap: wrap;
+      }
+
+      .pk-blog-article-meta .pk-blog-share {
+        flex-basis: 100%;
+        margin-left: 0 !important;
+      }
+    }
+  `;
+      document.head.appendChild(style);
+    }
+
     const articleUrl = window.location.href;
     const title = post.title || "Untitled";
 
