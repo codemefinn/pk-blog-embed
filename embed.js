@@ -1283,8 +1283,9 @@ import { markdownToHtml } from "./markdown.js";
   function renderGiscus(post) {
     if (!contentElement) return;
 
-    const sourceScript = document.querySelector(
-      "#pk-blog-giscus script[src*='giscus.app/client.js']",
+    const template = document.querySelector("#pk-blog-giscus");
+    const sourceScript = template?.content.querySelector(
+      "script[src*='giscus.app/client.js']",
     );
 
     if (!sourceScript) return;
@@ -1293,8 +1294,6 @@ import { markdownToHtml } from "./markdown.js";
     container.className = "pk-blog-comments";
     container.style.marginTop = "2.5em";
     container.style.marginBottom = "2.5em";
-
-    contentElement.appendChild(container);
 
     const giscusScript = document.createElement("script");
 
@@ -1306,6 +1305,7 @@ import { markdownToHtml } from "./markdown.js";
     giscusScript.setAttribute("data-term", post.slug);
 
     container.appendChild(giscusScript);
+    contentElement.appendChild(container);
   }
 
   function renderShareButtons(post) {
