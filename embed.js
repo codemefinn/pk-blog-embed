@@ -190,7 +190,9 @@ import { markdownToHtml } from "./markdown.js";
 
     const metadata = {};
     for (const line of match[1].split(/\r?\n/)) {
-      const item = line.match(/^(title|slug|date|cover|excerpt):[ \t]*(.*)$/);
+      const item = line.match(
+        /^(title|slug|date|cover|excerpt|comments):[ \t]*(.*)$/,
+      );
       if (!item) continue;
 
       metadata[item[1]] = item[2].trim().replace(/^(['"])(.*)\1$/, "$2");
@@ -250,6 +252,7 @@ import { markdownToHtml } from "./markdown.js";
       date: metadata.date,
       cover: metadata.cover || "",
       excerpt: metadata.excerpt || generateExcerpt(content),
+      comments: metadata.comments !== "false",
       content,
     };
 
@@ -1282,6 +1285,18 @@ import { markdownToHtml } from "./markdown.js";
 
   function renderGiscus(post) {
     if (!contentElement) return;
+
+    const giscusScript = document.querySelector(
+      'script[src*="giscus.app/client.js"]',
+    );
+
+    const giscusEmbed = giscusScript?.parentElement;
+
+    if (!giscusEmbed) return;
+
+    giscusEmbed.hidden = post.comments === false;
+
+    if (post.comments === false) return;
 
     const iframe = document.querySelector("iframe.giscus-frame");
 
