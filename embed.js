@@ -1283,28 +1283,20 @@ import { markdownToHtml } from "./markdown.js";
   function renderGiscus(post) {
     if (!contentElement) return;
 
-    const sourceScript = document.querySelector(
-      'script[src*="giscus.app/client.js"]',
+    const iframe = document.querySelector("iframe.giscus-frame");
+
+    if (!iframe?.contentWindow) return;
+
+    iframe.contentWindow.postMessage(
+      {
+        giscus: {
+          setConfig: {
+            term: post.slug,
+          },
+        },
+      },
+      "https://giscus.app",
     );
-
-    if (!sourceScript) return;
-
-    const container = document.createElement("div");
-    container.className = "pk-blog-comments";
-    container.style.marginTop = "2.5em";
-    container.style.marginBottom = "2.5em";
-
-    const giscusScript = document.createElement("script");
-
-    Array.from(sourceScript.attributes).forEach((attribute) => {
-      giscusScript.setAttribute(attribute.name, attribute.value);
-    });
-
-    giscusScript.setAttribute("data-mapping", "specific");
-    giscusScript.setAttribute("data-term", post.slug);
-
-    container.appendChild(giscusScript);
-    contentElement.appendChild(container);
   }
 
   function renderShareButtons(post) {
