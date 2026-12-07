@@ -1712,13 +1712,18 @@ import { markdownToHtml } from "./markdown.js";
         // if (rawHref === `#${config.selectors.articleSection}`) return;
         // Through PKRoute the Worker turns "#contact" into "/contact".
         const segments = target.pathname.split("/").filter(Boolean);
-        const id = rawHref.startsWith("#")
-          ? rawHref.slice(1)
-          : segments.length === 1
-            ? decodeURIComponent(segments[0])
-            : "";
+        const isHomeLink = rawHref === "#" || rawHref.toLowerCase() === "#home";
 
-        if (!id || !document.getElementById(`${id}-section`)) return; // not a section link
+        const id = isHomeLink
+          ? "home"
+          : rawHref.startsWith("#")
+            ? rawHref.slice(1)
+            : segments.length === 1
+              ? decodeURIComponent(segments[0])
+              : "";
+
+        if (!id || (!isHomeLink && !document.getElementById(`${id}-section`)))
+          return; // not a section link
         if (
           id.toLowerCase() ===
           String(config.selectors.articleSection).toLowerCase()
