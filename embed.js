@@ -22,6 +22,9 @@ import { markdownToHtml } from "./markdown.js";
     branch: script.dataset.branch || "main",
     postsDirectory: script.dataset.postsDirectory || "posts",
     postsPerPage: Number(script.dataset.postsPerPage) || 6,
+    hidecredit:
+      script.dataset.hideCredit !== undefined &&
+      script.dataset.hideCredit !== "false",
 
     selectors: {
       gallery: script.dataset.gallery || "",
@@ -1558,6 +1561,22 @@ import { markdownToHtml } from "./markdown.js";
       contentElement.innerHTML = markdownToHtml(post.content || "");
       renderGiscus(post);
       renderPostNavigation(post);
+
+      if (!config.hideCredit) {
+        const credit = document.createElement("p");
+        credit.style.cssText =
+          "margin: 2em 0 0; text-align: center; font-size: 0.75em; opacity: 0.5;";
+
+        const link = document.createElement("a");
+        link.href = "https://plugin-kitchen.pkroute.com";
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Blog powered by PK";
+        link.style.color = "inherit";
+
+        credit.appendChild(link);
+        contentElement.appendChild(credit);
+      }
     }
   }
 
