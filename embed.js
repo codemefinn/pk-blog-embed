@@ -1310,6 +1310,8 @@ import { markdownToHtml } from "./markdown.js";
 
     if (!iframe?.contentWindow) return;
 
+    console.log("[PK Blog] Sending Giscus term:", post.slug);
+
     iframe.contentWindow.postMessage(
       {
         giscus: {
