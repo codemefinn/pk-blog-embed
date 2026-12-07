@@ -47,7 +47,9 @@ import { markdownToHtml } from "./markdown.js";
 
   [tagsList, pagination].forEach((element) => {
     element?.querySelectorAll("li > a").forEach((item) => {
-      item.style.cursor = "pointer";
+      if (item.getAttribute("aria-disabled") !== "true") {
+        item.style.cursor = "pointer";
+      }
     });
   });
 
