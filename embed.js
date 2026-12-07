@@ -1280,6 +1280,44 @@ import { markdownToHtml } from "./markdown.js";
     contentElement.appendChild(navigation);
   }
 
+  function renderGiscus(post) {
+    if (!contentElement) return;
+
+    const container = document.createElement("div");
+    container.className = "pk-blog-comments";
+    container.style.marginTop = "2.5em";
+    container.style.marginBottom = "2.5em";
+
+    contentElement.appendChild(container);
+
+    const giscusScript = document.createElement("script");
+    giscusScript.src = "https://giscus.app/client.js";
+    giscusScript.async = true;
+    giscusScript.crossOrigin = "anonymous";
+
+    const settings = {
+      "data-repo": "finnyichen/pk-blog-comments",
+      "data-repo-id": "R_kgDOWJlutw",
+      "data-category": "General",
+      "data-category-id": "DIC_kwDOWJlut84DM2oT",
+      "data-mapping": "specific",
+      "data-term": post.slug,
+      "data-strict": "0",
+      "data-reactions-enabled": "1",
+      "data-emit-metadata": "0",
+      "data-input-position": "top",
+      "data-theme": "preferred_color_scheme",
+      "data-lang": "zh-TW",
+      "data-loading": "lazy",
+    };
+
+    Object.entries(settings).forEach(([key, value]) => {
+      giscusScript.setAttribute(key, value);
+    });
+
+    container.appendChild(giscusScript);
+  }
+
   function renderShareButtons(post) {
     if (!dateElement) return;
 
@@ -1518,6 +1556,7 @@ import { markdownToHtml } from "./markdown.js";
 
     if (contentElement) {
       contentElement.innerHTML = markdownToHtml(post.content || "");
+      renderGiscus(post);
       renderPostNavigation(post);
     }
   }
