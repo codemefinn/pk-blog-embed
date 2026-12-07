@@ -1307,6 +1307,8 @@ import { markdownToHtml } from "./markdown.js";
     const container = document.createElement("div");
     container.className = "giscus";
     container.style.marginTop = "2.5em";
+    container.style.paddingTop = "1.25em";
+    container.style.borderTop = "1px solid rgba(128, 128, 128, 0.3)";
     container.id = config.selectors.articleSection;
 
     const giscusScript = document.createElement("script");
@@ -1571,10 +1573,10 @@ import { markdownToHtml } from "./markdown.js";
         link.href = "https://plugin-kitchen.pkroute.com";
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = "Blog powered by PK";
+        link.textContent = "PK";
         link.style.color = "inherit";
 
-        credit.appendChild(link);
+        credit.append("Blog powered by ", link);
         contentElement.appendChild(credit);
       }
     }
