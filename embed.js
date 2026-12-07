@@ -61,6 +61,9 @@ import { markdownToHtml } from "./markdown.js";
   let postsPromise = null;
   let articleRequestId = 0;
 
+  let currentGiscusSlug = null;
+  let giscusReady = false;
+
   const postCache = new Map();
   const postCardCache = new Map();
   const postRequests = new Map();
