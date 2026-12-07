@@ -61,40 +61,6 @@ import { markdownToHtml } from "./markdown.js";
   let postsPromise = null;
   let articleRequestId = 0;
 
-  let giscusReady = false;
-  let currentGiscusSlug = null;
-
-  window.addEventListener("message", (event) => {
-    if (event.origin !== "https://giscus.app") return;
-
-    const iframe = document.querySelector("iframe.giscus-frame");
-
-    if (event.source !== iframe?.contentWindow) return;
-
-    if (!event.data?.giscus || !("resizeHeight" in event.data.giscus)) {
-      return;
-    }
-
-    if (giscusReady) return;
-
-    giscusReady = true;
-
-    if (currentGiscusSlug) {
-      iframe.contentWindow.postMessage(
-        {
-          giscus: {
-            setConfig: {
-              term: currentGiscusSlug,
-            },
-          },
-        },
-        "https://giscus.app",
-      );
-
-      console.log("[PK Blog] Giscus initialized:", currentGiscusSlug);
-    }
-  });
-
   const postCache = new Map();
   const postCardCache = new Map();
   const postRequests = new Map();
@@ -1332,11 +1298,33 @@ import { markdownToHtml } from "./markdown.js";
       'script[src*="giscus.app/client.js"]',
     );
 
-    const giscusEmbed = giscusScript?.parentElement;
+    if (!giscusScript) return;
 
-    if (!giscusEmbed) return;
+    let giscusContainer = document.getElementById("pk-blog-giscus-container");
 
-    giscusEmbed.hidden = post.comments === false;
+    if (!giscusContainer) {
+      giscusContainer = document.createElement("div");
+      giscusContainer.id = "pk-blog-giscus-container";
+    }
+
+    // Move the original Giscus script to the article end.
+    if (giscusScript.parentElement !== giscusContainer) {
+      giscusContainer.appendChild(giscusScript);
+    }
+
+    // Move an existing Giscus widget into the same container.
+    const giscusWidget = document.querySelector(".giscus");
+
+    if (giscusWidget && giscusWidget.parentElement !== giscusContainer) {
+      giscusContainer.appendChild(giscusWidget);
+    }
+
+    // Place comments before post navigation.
+    if (giscusContainer.parentElement !== contentElement) {
+      contentElement.appendChild(giscusContainer);
+    }
+
+    giscusContainer.hidden = post.comments === false;
 
     if (post.comments === false) {
       currentGiscusSlug = null;
@@ -1345,11 +1333,9 @@ import { markdownToHtml } from "./markdown.js";
 
     currentGiscusSlug = post.slug;
 
-    if (!giscusReady) return;
+    const iframe = giscusContainer.querySelector("iframe.giscus-frame");
 
-    const iframe = document.querySelector("iframe.giscus-frame");
-
-    if (!iframe?.contentWindow) return;
+    if (!iframe?.contentWindow || !giscusReady) return;
 
     iframe.contentWindow.postMessage(
       {
