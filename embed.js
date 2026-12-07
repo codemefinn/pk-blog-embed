@@ -61,9 +61,6 @@ import { markdownToHtml } from "./markdown.js";
   let postsPromise = null;
   let articleRequestId = 0;
 
-  let currentGiscusSlug = null;
-  let giscusReady = false;
-
   const postCache = new Map();
   const postCardCache = new Map();
   const postRequests = new Map();
@@ -1295,63 +1292,29 @@ import { markdownToHtml } from "./markdown.js";
   }
 
   function renderGiscus(post) {
-    if (!contentElement) return;
+    if (!contentElement || post.comments === false) return;
 
-    const giscusScript = document.querySelector(
-      'script[src*="giscus.app/client.js"]',
+    // 客戶貼的 snippet 只當設定來源，本身不執行
+    const source = document.querySelector(
+      'script[type="text/plain"][src*="giscus.app/client.js"]',
     );
+    if (!source) return;
 
-    if (!giscusScript) return;
+    // client.js 會把 iframe 放進 .giscus；id 讓 GitHub 登入後能回到 #article
+    const container = document.createElement("div");
+    container.className = "giscus";
+    container.id = config.selectors.articleSection;
 
-    let giscusContainer = document.getElementById("pk-blog-giscus-container");
-
-    if (!giscusContainer) {
-      giscusContainer = document.createElement("div");
-      giscusContainer.id = "pk-blog-giscus-container";
+    const giscusScript = document.createElement("script");
+    for (const { name, value } of source.attributes) {
+      if (name !== "type") giscusScript.setAttribute(name, value);
     }
+    giscusScript.dataset.mapping = "specific";
+    giscusScript.dataset.term = post.slug;
+    giscusScript.dataset.strict = "1";
+    giscusScript.async = false;
 
-    // Move the original Giscus script to the article end.
-    if (giscusScript.parentElement !== giscusContainer) {
-      giscusContainer.appendChild(giscusScript);
-    }
-
-    // Move an existing Giscus widget into the same container.
-    const giscusWidget = document.querySelector(".giscus");
-
-    if (giscusWidget && giscusWidget.parentElement !== giscusContainer) {
-      giscusContainer.appendChild(giscusWidget);
-    }
-
-    // Place comments before post navigation.
-    if (giscusContainer.parentElement !== contentElement) {
-      contentElement.appendChild(giscusContainer);
-    }
-
-    giscusContainer.hidden = post.comments === false;
-
-    if (post.comments === false) {
-      currentGiscusSlug = null;
-      return;
-    }
-
-    currentGiscusSlug = post.slug;
-
-    const iframe = giscusContainer.querySelector("iframe.giscus-frame");
-
-    if (!iframe?.contentWindow || !giscusReady) return;
-
-    iframe.contentWindow.postMessage(
-      {
-        giscus: {
-          setConfig: {
-            term: post.slug,
-          },
-        },
-      },
-      "https://giscus.app",
-    );
-
-    console.log("[PK Blog] Sending Giscus term:", post.slug);
+    contentElement.append(container, giscusScript);
   }
 
   function renderShareButtons(post) {
