@@ -45,6 +45,12 @@ import { markdownToHtml } from "./markdown.js";
   const tagsList = document.getElementById(config.selectors.tags);
   const tagsTemplate = tagsList?.querySelector("li")?.cloneNode(true) ?? null;
 
+  [tagsList, pagination].forEach((element) => {
+    element?.querySelectorAll("li").forEach((item) => {
+      item.style.cursor = "pointer";
+    });
+  });
+
   let currentPage = 1;
   let allPosts = [];
   let galleryPosts = [];
