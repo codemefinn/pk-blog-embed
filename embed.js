@@ -1303,6 +1303,7 @@ import { markdownToHtml } from "./markdown.js";
     // client.js 會把 iframe 放進 .giscus；id 讓 GitHub 登入後能回到 #article
     const container = document.createElement("div");
     container.className = "giscus";
+    container.style.marginTop = "2.5em";
     container.id = config.selectors.articleSection;
 
     const giscusScript = document.createElement("script");
