@@ -22,7 +22,7 @@ import { markdownToHtml } from "./markdown.js";
     branch: script.dataset.branch || "main",
     postsDirectory: script.dataset.postsDirectory || "posts",
     postsPerPage: Number(script.dataset.postsPerPage) || 6,
-    hidecredit:
+    hideCredit:
       script.dataset.hideCredit !== undefined &&
       script.dataset.hideCredit !== "false",
 
