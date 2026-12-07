@@ -1283,9 +1283,8 @@ import { markdownToHtml } from "./markdown.js";
   function renderGiscus(post) {
     if (!contentElement) return;
 
-    const template = document.querySelector("#pk-blog-giscus");
-    const sourceScript = template?.content.querySelector(
-      "script[src*='giscus.app/client.js']",
+    const sourceScript = document.querySelector(
+      'script[src*="giscus.app/client.js"]',
     );
 
     if (!sourceScript) return;
