@@ -46,7 +46,7 @@ import { markdownToHtml } from "./markdown.js";
   const tagsTemplate = tagsList?.querySelector("li")?.cloneNode(true) ?? null;
 
   [tagsList, pagination].forEach((element) => {
-    element?.querySelectorAll("li").forEach((item) => {
+    element?.querySelectorAll("li > a").forEach((item) => {
       item.style.cursor = "pointer";
     });
   });
