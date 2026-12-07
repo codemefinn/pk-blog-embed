@@ -61,6 +61,40 @@ import { markdownToHtml } from "./markdown.js";
   let postsPromise = null;
   let articleRequestId = 0;
 
+  let giscusReady = false;
+  let currentGiscusSlug = null;
+
+  window.addEventListener("message", (event) => {
+    if (event.origin !== "https://giscus.app") return;
+
+    const iframe = document.querySelector("iframe.giscus-frame");
+
+    if (event.source !== iframe?.contentWindow) return;
+
+    if (!event.data?.giscus || !("resizeHeight" in event.data.giscus)) {
+      return;
+    }
+
+    if (giscusReady) return;
+
+    giscusReady = true;
+
+    if (currentGiscusSlug) {
+      iframe.contentWindow.postMessage(
+        {
+          giscus: {
+            setConfig: {
+              term: currentGiscusSlug,
+            },
+          },
+        },
+        "https://giscus.app",
+      );
+
+      console.log("[PK Blog] Giscus initialized:", currentGiscusSlug);
+    }
+  });
+
   const postCache = new Map();
   const postCardCache = new Map();
   const postRequests = new Map();
@@ -1304,13 +1338,18 @@ import { markdownToHtml } from "./markdown.js";
 
     giscusEmbed.hidden = post.comments === false;
 
-    if (post.comments === false) return;
+    if (post.comments === false) {
+      currentGiscusSlug = null;
+      return;
+    }
+
+    currentGiscusSlug = post.slug;
+
+    if (!giscusReady) return;
 
     const iframe = document.querySelector("iframe.giscus-frame");
 
     if (!iframe?.contentWindow) return;
-
-    console.log("[PK Blog] Sending Giscus term:", post.slug);
 
     iframe.contentWindow.postMessage(
       {
@@ -1322,6 +1361,8 @@ import { markdownToHtml } from "./markdown.js";
       },
       "https://giscus.app",
     );
+
+    console.log("[PK Blog] Sending Giscus term:", post.slug);
   }
 
   function renderShareButtons(post) {
