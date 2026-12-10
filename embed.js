@@ -116,15 +116,23 @@ import { markdownToHtml } from "./markdown.js";
     }
   }
 
-  // One count per page load, with the referring site's hostname only.
-  function trackLoad() {
-    let ref;
+  // The page load itself is counted by the backend when posts.json is requested.
+  // The first request of a page load carries the referring site's hostname
+  // (?ref=, empty when there is none); later refetches carry ?r=1 so they are
+  // not counted again. Only with data-base-url, so nothing goes to GitHub.
+  let postsRequested = false;
+  function postsQuery() {
+    if (!customBaseUrl) return "";
+    if (postsRequested) return "?r=1";
+    postsRequested = true;
+    if (!trackingAllowed) return "";
+    let ref = "";
     try {
       if (document.referrer) ref = new URL(document.referrer).hostname;
     } catch {
       // Ignore an unreadable referrer.
     }
-    trackView("load", ref ? { ref } : undefined);
+    return `?ref=${encodeURIComponent(ref)}`;
   }
 
   // A section view, from a "#section-id" link or URL hash. An empty hash
@@ -1810,7 +1818,6 @@ import { markdownToHtml } from "./markdown.js";
     // /?slug=post#article with the pretty /article/post URL.
     const initialHash = window.location.hash;
 
-    trackLoad();
     trackSection(window.location.hash);
     initSectionNavigation();
     initArticleNavigation();
