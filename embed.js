@@ -72,8 +72,6 @@ import { markdownToHtml } from "./markdown.js";
   let postsLoaded = false;
   const POSTS_CACHE_TTL = 60 * 1000;
 
-  let postsFetchCount = 0; // posts.json requests made during this page load
-
   // Preserve the original page metadata.
   const originalDocumentTitle = document.title;
   let descriptionMeta = document.querySelector('meta[name="description"]');
@@ -332,10 +330,9 @@ import { markdownToHtml } from "./markdown.js";
       return postsPromise;
     }
 
-    // A repeat request in the same page load is marked ?r=1, so the server
-    // does not count it as another site load. Only used with data-base-url.
-    const postsUrl = `${RAW_BASE_URL}posts.json${customBaseUrl && postsFetchCount > 0 ? "?r=1" : ""}`;
-    postsFetchCount++;
+    // The first request of a page load carries ?ref= (see postsQuery); repeat
+    // requests are marked ?r=1 so the server does not count another site load.
+    const postsUrl = `${RAW_BASE_URL}posts.json${postsQuery()}`;
 
     postsPromise = (async () => {
       const response = await fetch(postsUrl, {
