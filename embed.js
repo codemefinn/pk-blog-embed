@@ -87,14 +87,27 @@ import { markdownToHtml } from "./markdown.js";
   // ------------------------------------------------------------
   // Usage statistics (only with data-base-url)
   // ------------------------------------------------------------
-  // No cookies and no browser storage. Each page is counted at most once per
-  // page load (the Set lives in memory only). Without data-base-url nothing
-  // is ever sent.
+  // No cookies. Each page is counted at most once per page load (the Set
+  // lives in memory only). The only browser storage is the optional owner
+  // opt-out flag below. Without data-base-url nothing is ever sent.
   const trackedPages = new Set();
   const trackingAllowed = Boolean(customBaseUrl);
 
+  // Site owner opt-out: open the page once with ?pk-ignore=1 to stop counting
+  // this browser (?pk-ignore=0 turns counting back on). The only thing stored
+  // is a flag in this browser, and only when the owner opens that link.
+  let ignored = false;
+  try {
+    const flag = new URLSearchParams(window.location.search).get("pk-ignore");
+    if (flag === "1") window.localStorage.setItem("pk-ignore", "1");
+    else if (flag === "0") window.localStorage.removeItem("pk-ignore");
+    ignored = window.localStorage.getItem("pk-ignore") === "1";
+  } catch {
+    // Storage may be blocked; count normally then.
+  }
+
   function trackView(page, extra) {
-    if (!trackingAllowed || trackedPages.has(page)) return;
+    if (!trackingAllowed || ignored || trackedPages.has(page)) return;
     trackedPages.add(page);
 
     try {
@@ -121,7 +134,7 @@ import { markdownToHtml } from "./markdown.js";
   let postsRequested = false;
   function postsQuery() {
     if (!customBaseUrl) return "";
-    if (postsRequested) return "?r=1";
+    if (postsRequested || ignored) return "?r=1";
     postsRequested = true;
     if (!trackingAllowed) return "";
     let ref = "";
@@ -243,7 +256,7 @@ import { markdownToHtml } from "./markdown.js";
 
   async function fetchMarkdownFile(file) {
     const encodedPath = file.path.split("/").map(encodeURIComponent).join("/");
-    const rawUrl = `${RAW_BASE_URL}${encodedPath}?v=${file.sha}`;
+    const rawUrl = `${RAW_BASE_URL}${encodedPath}?v=${file.sha}${ignored ? "&r=1" : ""}`;
 
     const response = await fetch(rawUrl, { cache: "no-store" });
     if (!response.ok) {
