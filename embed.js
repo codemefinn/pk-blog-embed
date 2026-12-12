@@ -197,6 +197,43 @@ import { markdownToHtml } from "./markdown.js";
     return url.toString();
   }
 
+  // Returns the article slug if the URL points to an article on this site.
+  function getArticleSlugFromUrl(url) {
+    if (url.origin !== window.location.origin) return null;
+
+    const sectionId = String(config.selectors.articleSection);
+
+    // /?slug=<slug>#<article section>
+    if (url.searchParams.has("slug") && url.hash === `#${sectionId}`) {
+      return url.searchParams.get("slug");
+    }
+
+    // /<article section>/<slug> (the pretty URL served through PKRoute)
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (
+      parts.length === 2 &&
+      parts[0].toLowerCase() === sectionId.toLowerCase()
+    ) {
+      try {
+        return decodeURIComponent(parts[1]);
+      } catch {
+        return null;
+      }
+    }
+
+    return null;
+  }
+
+  // Same-site article links inside an article should not open a new tab.
+  function localizeArticleLinks(root) {
+    root.querySelectorAll('a[target="_blank"]').forEach((link) => {
+      if (getArticleSlugFromUrl(new URL(link.href, window.location.href))) {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+      }
+    });
+  }
+
   function getSafeImageUrl(value) {
     if (typeof value !== "string" || !value.trim()) return null;
 
@@ -1579,6 +1616,7 @@ import { markdownToHtml } from "./markdown.js";
 
     if (contentElement) {
       contentElement.innerHTML = markdownToHtml(post.content || "");
+      localizeArticleLinks(contentElement);
       renderGiscus(post);
       renderPostNavigation(post);
 
@@ -1668,19 +1706,20 @@ import { markdownToHtml } from "./markdown.js";
       // 指定在新視窗或其他框架開啟的連結，也不攔截
       if (link.target && link.target !== "_self") return;
 
-      const url = new URL(link.href, window.location.href);
+      const slug = getArticleSlugFromUrl(
+        new URL(link.href, window.location.href),
+      );
+      if (!slug) return;
 
+      // Unknown or unpublished slug: let the browser handle it normally.
       if (
-        url.origin !== window.location.origin ||
-        !url.searchParams.has("slug") ||
-        url.hash !== `#${config.selectors.articleSection}`
+        allPosts.length &&
+        !allPosts.some((post) => post.slug === slug && post.published === true)
       ) {
         return;
       }
 
       event.preventDefault();
-
-      const slug = url.searchParams.get("slug");
 
       previewDocumentMetadata(slug);
 
@@ -1690,7 +1729,7 @@ import { markdownToHtml } from "./markdown.js";
           cmsArticleSlug: slug,
         },
         "",
-        url,
+        new URL(getArticleUrl(slug)),
       );
 
       window.dispatchEvent(new HashChangeEvent("hashchange"));
